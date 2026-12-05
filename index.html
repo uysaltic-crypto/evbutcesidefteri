@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Ev Bütçesi Defteri</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  :root{
+    --ink: #221f1a;
+    --cover: #1c2b28;
+    --cover-2: #14201d;
+    --paper: #f2ede1;
+    --paper-2: #e8e1d0;
+    --gold: #bd8a34;
+    --gold-dim: #8f6a28;
+    --rose: #b85c50;
+    --sage: #5f8a68;
+    --line: #d8cfba;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background: var(--cover);
+    font-family:'Inter', sans-serif;
+    color: var(--ink);
+    min-height:100vh;
+  }
+  .app{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+  .masthead{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    color: var(--paper);
+    padding: 6px 6px 22px;
+    border-bottom: 1px solid rgba(242,237,225,0.18);
+    margin-bottom: 22px;
+  }
+  .masthead h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size: 30px;
+    margin:0;
+    letter-spacing: 0.2px;
+  }
+  .masthead .sub{
+    font-size:13px;
+    opacity:0.65;
+    margin-top:4px;
+  }
+  .masthead .month{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color: var(--gold);
+    text-align:right;
+  }
+
+  .type-toggle{
+    display:flex;
+    gap:8px;
+    margin-bottom: 18px;
+  }
+  .type-toggle button{
+    flex:1;
+    padding:10px 4px;
+    border-radius:8px;
+    border:1px solid rgba(242,237,225,0.3);
+    background: rgba(242,237,225,0.06);
+    color: var(--paper);
+    font-size:13px;
+    font-family:'Inter';
+    font-weight:500;
+    cursor:pointer;
+    opacity:0.75;
+  }
+  .type-toggle button.active{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--cover-2);
+    opacity:1;
+    font-weight:600;
+  }
+
+  /* Main panel */
+  .panel{
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+  }
+
+  .summary-strip{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .sum-box{
+    background: var(--paper-2);
+    border-radius:8px;
+    padding:12px 14px;
+    border-bottom: 3px solid var(--gold);
+  }
+  .sum-box.income{ border-bottom-color: var(--sage); }
+  .sum-box.balance{ border-bottom-color: var(--rose); }
+  .sum-box .lbl{ font-size:11px; text-transform:uppercase; letter-spacing:0.06em; opacity:0.6; }
+  .sum-box .val{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:20px; margin-top:4px; }
+
+  .entry-grid{
+    display:grid;
+    grid-template-columns: 90px 130px 1fr 120px;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 640px){
+    .entry-grid{ grid-template-columns: 1fr 1fr; }
+  }
+  form.entry label{
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    opacity:0.55;
+    display:block;
+    margin-bottom:3px;
+  }
+  form.entry input, form.entry select{
+    width:100%;
+    padding:8px 8px;
+    border-radius:5px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-family:'Inter';
+    font-size:13px;
+  }
+  .entry-note{ margin-bottom: 10px; }
+  .entry-debt{ display:flex; flex-wrap:wrap; gap:14px; align-items:end; margin-bottom:10px; }
+  form.entry .entry-debt label.chk{
+    display:flex; align-items:center; gap:7px; margin:0 0 8px; opacity:0.85;
+    font-size:12.5px; text-transform:none; letter-spacing:0; cursor:pointer;
+  }
+  form.entry .entry-debt input[type=checkbox]{ width:auto; margin:0; }
+  form.entry .entry-debt #fDebtDueWrap{ width:160px; }
+  .debt-tag{
+    display:inline-block; margin-left:6px; padding:1px 7px; border-radius:8px;
+    font-size:10.5px; font-weight:600; cursor:pointer; white-space:nowrap;
+    background: rgba(184,92,80,0.15); color: var(--rose);
+  }
+  .debt-tag.paid{ background: rgba(95,138,104,0.18); color: var(--sage); text-decoration: line-through; }
+  .debt-tag.late{ background: var(--rose); color:#fff; }
+  form.entry button{
+    width:100%;
+    background: var(--gold);
+    border:none;
+    color: var(--cover-2);
+    font-weight:600;
+    border-radius:5px;
+    padding:10px 0;
+    cursor:pointer;
+    font-size:14px;
+    margin-bottom: 14px;
+  }
+  form.entry button:hover{ background: var(--gold-dim); color:var(--paper);}
+
+  .manage-cats{
+    margin-bottom:16px;
+  }
+  .manage-cats summary{
+    font-size:11.5px;
+    cursor:pointer;
+    opacity:0.6;
+    user-select:none;
+  }
+  #reminderSection summary{
+    font-size:13px;
+    font-weight:600;
+    opacity:0.85;
+    font-family:'Fraunces', serif;
+  }
+  #reminderCount{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:400;
+    font-size:11px;
+    color: var(--gold-dim);
+  }
+  .reminder-box{
+    margin-top:10px;
+    padding:12px;
+    background: var(--paper-2);
+    border-radius:8px;
+  }
+  .reminder-form{
+    display:grid;
+    grid-template-columns: 1fr 80px 110px 95px 80px 1fr auto;
+    gap:8px;
+    align-items:end;
+    margin-bottom:12px;
+  }
+  @media (max-width: 640px){
+    .reminder-form{ grid-template-columns: 1fr 1fr; }
+    .reminder-form > div:nth-child(6){ grid-column: 1 / -1; }
+  }
+  .reminder-form label{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    opacity:0.55;
+    display:block;
+    margin-bottom:3px;
+  }
+  .reminder-form input, .reminder-form select{
+    width:100%;
+    padding:7px 8px;
+    border-radius:5px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-family:'Inter';
+    font-size:12.5px;
+  }
+  .reminder-form button{
+    padding:7px 12px;
+    border-radius:5px;
+    border:none;
+    cursor:pointer;
+    font-size:12.5px;
+    font-weight:600;
+  }
+  #reminderSubmitBtn{ background: var(--gold); color: var(--cover-2); }
+  #reminderSubmitBtn:hover{ background: var(--gold-dim); color: var(--paper); }
+  #reminderCancelBtn{ background:#fff; border:1px solid var(--line) !important; color: var(--ink); }
+  .reminder-item{
+    display:grid;
+    grid-template-columns: 66px 1fr auto auto auto auto;
+    gap:8px;
+    align-items:center;
+    padding:7px 6px;
+    border-bottom: 1px dashed var(--line);
+    font-size:12.5px;
+  }
+  @media (max-width: 640px){
+    .reminder-item{ grid-template-columns: 52px 1fr auto auto auto auto; font-size:11.5px; gap:5px; }
+  }
+  .reminder-item .rdate{ font-family:'IBM Plex Mono', monospace; font-size:11px; opacity:0.65; }
+  .reminder-item.overdue .rdate{ color: var(--rose); font-weight:600; }
+  .reminder-item .ramt{ font-family:'IBM Plex Mono', monospace; font-weight:600; text-align:right; }
+  .reminder-item .rnote{ opacity:0.55; font-size:11px; }
+  .reminder-item .rrecur{ opacity:0.6; font-size:10.5px; color: var(--gold-dim); margin-left:4px; }
+  .reminder-item .rorig{ font-size:10px; opacity:0.5; font-weight:400; }
+  .reminder-item .rdone, .reminder-item .redit, .reminder-item .rdel{
+    background:none; border:none; cursor:pointer; opacity:0.45; font-size:13px; padding:2px;
+  }
+  .reminder-item .rdone{ color: var(--sage); opacity:0.8; }
+  .reminder-item .rdone:hover{ opacity:1; }
+  .reminder-item .redit:hover{ opacity:1; color: var(--gold-dim); }
+  .reminder-item .rdel:hover{ opacity:1; color: var(--rose); }
+  .reminder-empty{ font-size:12px; opacity:0.5; padding:8px 4px; }
+  .reminder-month-title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:12.5px;
+    color: var(--gold-dim);
+    margin-top:12px;
+    padding-bottom:3px;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    border-bottom: 1px solid var(--line);
+  }
+  .reminder-month-title:first-child{ margin-top:0; }
+  .reminder-month-title .rmonth-total{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:11.5px;
+    color: var(--ink);
+    opacity:0.75;
+  }
+  .reminder-total{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    color: var(--gold-dim);
+    padding:2px 6px 8px;
+  }
+  /* Altın borçları + taksit toplamı */
+  .gold-form{ grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 640px){
+    .gold-form{ grid-template-columns: 1fr 1fr; }
+    .gold-form > div:nth-child(6){ grid-column: auto; }
+    .gold-form > div:nth-child(7){ grid-column: 1 / -1; }
+  }
+  .gtag{ font-size:10px; font-weight:600; margin-left:6px; padding:1px 6px; border-radius:8px; }
+  .gtag.borc{ background: rgba(184,92,80,0.15); color: var(--rose); }
+  .gtag.alacak{ background: rgba(95,138,104,0.18); color: var(--sage); }
+  #goldSubmitBtn{ background: var(--gold); color: var(--cover-2); }
+  #goldSubmitBtn:hover{ background: var(--gold-dim); color: var(--paper); }
+  #goldCancelBtn{ background:#fff; border:1px solid var(--line) !important; color: var(--ink); }
+  .gold-prices{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:end;
+    padding:2px 6px 10px; font-size:11px;
+  }
+  .gold-prices label{ text-transform:uppercase; letter-spacing:0.05em; opacity:0.55; font-size:10px; display:block; margin-bottom:3px; }
+  .gold-prices input{
+    width:110px; padding:6px 8px; border-radius:5px; border:1px solid var(--line);
+    background:#fff; font-family:'Inter'; font-size:12.5px;
+  }
+  .gold-prices .gp-hint{ opacity:0.5; font-size:10.5px; padding-bottom:8px; }
+  .reminder-item .rinst{ font-size:10px; opacity:0.6; font-weight:400; white-space:nowrap; }
+  .reminder-item .rinst b{ font-weight:600; opacity:1; color: var(--gold-dim); }
+  .reminder-item .rval{ font-size:10px; opacity:0.55; font-weight:400; white-space:nowrap; }
+  .reminder-total .rt-line{ display:block; }
+  .reminder-total .rt-grand{ color: var(--ink); opacity:0.85; }
+
+  .cat-editor{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:8px;
+    padding:10px;
+    background: var(--paper-2);
+    border-radius:8px;
+  }
+  .cat-editor .cat-pill{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:3px 4px 3px 10px;
+    font-size:11.5px;
+  }
+  .cat-editor .cat-pill input{
+    border:none;
+    background:transparent;
+    font-size:11.5px;
+    width: 70px;
+    font-family:'Inter';
+  }
+  .cat-editor .cat-pill input:focus{ outline: 1px solid var(--gold); border-radius:3px; }
+  .cat-editor .cat-pill .rm{
+    border:none;
+    background: var(--paper-2);
+    border-radius:50%;
+    width:16px; height:16px;
+    line-height:16px;
+    text-align:center;
+    cursor:pointer;
+    font-size:10px;
+    opacity:0.6;
+  }
+  .cat-editor .cat-pill .rm:hover{ opacity:1; color:var(--rose); }
+  .add-cat{
+    display:flex;
+    gap:4px;
+  }
+  .add-cat input{
+    width:110px;
+    padding:5px 8px;
+    border-radius:999px;
+    border:1px dashed var(--line);
+    font-size:11.5px;
+    font-family:'Inter';
+  }
+  .add-cat button{
+    border:none;
+    background: var(--cover-2);
+    color:var(--paper);
+    border-radius:50%;
+    width:24px; height:24px;
+    cursor:pointer;
+  }
+
+  .cat-filter{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .chip{
+    font-size:11.5px;
+    padding:5px 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    opacity:0.7;
+  }
+  .chip.active{
+    background: var(--cover-2);
+    color: var(--paper);
+    border-color: var(--cover-2);
+    opacity:1;
+  }
+
+  .ledger{
+    border-top: 1px solid var(--line);
+  }
+  .month-group{
+    margin-top:16px;
+  }
+  .month-title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:14px;
+    color: var(--gold-dim);
+    margin-bottom:6px;
+    cursor:pointer;
+    list-style:none;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding-bottom:4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .month-title::-webkit-details-marker{ display:none; }
+  .month-title::before{
+    content:'▸';
+    display:inline-block;
+    margin-right:6px;
+    font-size:11px;
+    opacity:0.6;
+    transition: transform 0.15s ease;
+  }
+  details[open] > .month-title::before{
+    transform: rotate(90deg);
+  }
+  .month-title .month-total{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:12.5px;
+    opacity:0.8;
+    margin-left:auto;
+  }
+  .row{
+    display:grid;
+    grid-template-columns: 70px 1fr 110px 24px 24px;
+    gap:8px;
+    align-items:center;
+    padding:8px 4px;
+    border-bottom: 1px dashed var(--line);
+    font-size:13px;
+  }
+  .row .date{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; opacity:0.6; }
+  .row .cat{ font-size:13px; }
+  .row .cat .note-txt{ opacity:0.55; font-size:11.5px; }
+  .row .amt{ font-family:'IBM Plex Mono', monospace; font-weight:600; text-align:right; }
+  .row .amt.income{ color: var(--sage); }
+  .row .amt.expense{ color: var(--rose); }
+  .row .edit, .row .del{
+    background:none; border:none; cursor:pointer; opacity:0.35; font-size:13px;
+  }
+  .row .edit:hover{ opacity:0.9; color: var(--gold-dim); }
+  .row .del:hover{ opacity:0.9; color: var(--rose); }
+  .row.editing{ background: var(--paper-2); border-radius: 6px; }
+
+  .empty{
+    padding: 30px 10px;
+    text-align:center;
+    opacity:0.5;
+    font-size:13px;
+  }
+
+  .footer-actions{
+    margin-top:20px;
+    padding-top:14px;
+    border-top: 1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .footer-actions.top-actions{
+    margin-top:0;
+    margin-bottom:18px;
+    padding-top:0;
+    padding-bottom:14px;
+    border-top:none;
+    border-bottom: 1px solid rgba(242,237,225,0.18);
+  }
+  .footer-actions.top-actions .note{ color: var(--paper); opacity:0.65; }
+  .footer-actions .note{
+    font-size:11.5px;
+    opacity:0.55;
+    max-width: 400px;
+  }
+  .export-btns{ display:flex; gap:8px; }
+  .export-btns button{
+    background: var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:8px 12px;
+    font-size:12px;
+    cursor:pointer;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .export-btns button:hover{ background: var(--gold); border-color: var(--gold); }
+
+  ::placeholder{ opacity: 0.5; }
+
+  @media (max-width: 640px){
+    .app{ padding: 16px 12px 40px; }
+    .masthead{ flex-wrap: wrap; gap: 6px; padding-bottom: 16px; }
+    .masthead h1{ font-size: 22px; }
+    .masthead .sub{ font-size: 11.5px; }
+    .masthead .month{ font-size: 11px; text-align:left; }
+    .panel{ padding: 14px 12px; border-radius: 8px; }
+    .summary-strip{ grid-template-columns: 1fr 1fr; }
+    .summary-strip .sum-box.balance{ grid-column: 1 / -1; }
+    .sum-box{ padding: 10px 12px; }
+    .sum-box .val{ font-size: 17px; }
+    .entry-grid{ grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row{ grid-template-columns: 54px 1fr auto 20px 20px; font-size: 12.5px; gap: 5px; }
+    .row .date{ font-size: 10.5px; }
+    .row .amt{ font-size: 12.5px; }
+    .footer-actions{ flex-direction: column; align-items: stretch; }
+    .footer-actions .note{ max-width: none; order: 2; }
+    .export-btns{ flex-wrap: wrap; order: 1; }
+    .export-btns button{ flex:1; min-width: 100px; }
+    .cat-editor .cat-pill input{ width: 56px; }
+  }
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="app">
+
+  <div class="masthead">
+    <div>
+      <h1>Ev Bütçesi Defteri</h1>
+      <div class="sub">Gelir ve gider takibi</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="month" id="todayLabel"></div>
+      <button id="logoutBtn" style="display:none;margin-top:6px;background:transparent;border:1px solid rgba(242,237,225,0.3);color:var(--paper);font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;">Çıkış yap</button>
+    </div>
+  </div>
+
+  <div id="authScreen" style="display:none;">
+    <div class="panel" style="max-width:360px;margin:0 auto;">
+      <h2 id="authTitle" style="font-family:'Fraunces',serif;font-size:18px;margin:0 0 14px;">Giriş yap</h2>
+      <div id="authError" style="display:none;background:#b85c50;color:#fff;padding:8px 10px;border-radius:6px;font-size:12px;margin-bottom:10px;"></div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.55;display:block;margin-bottom:3px;">E-posta</label>
+        <input type="email" id="authEmail" style="width:100%;padding:9px 10px;border-radius:5px;border:1px solid var(--line);font-size:13px;" placeholder="ornek@eposta.com">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.55;display:block;margin-bottom:3px;">Şifre</label>
+        <input type="password" id="authPassword" style="width:100%;padding:9px 10px;border-radius:5px;border:1px solid var(--line);font-size:13px;" placeholder="en az 6 karakter">
+      </div>
+      <button id="authSubmitBtn" style="width:100%;background:var(--gold);border:none;color:var(--cover-2);font-weight:600;border-radius:5px;padding:10px 0;cursor:pointer;font-size:14px;margin-bottom:10px;">Giriş yap</button>
+      <div style="text-align:center;font-size:12.5px;">
+        <span id="authSwitchText">Hesabınız yok mu?</span>
+        <a href="#" id="authSwitchLink" style="color:var(--gold-dim);font-weight:600;text-decoration:none;">Hesap oluşturun</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="appContent" style="display:none;">
+
+  <div id="configWarning" style="display:none;background:#b85c50;color:#fff;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:13px;line-height:1.5;">
+    ⚠️ Firebase ayarları henüz girilmemiş. Dosyanın en altındaki <code>firebaseConfig</code> bölümüne kendi Firebase bilgilerinizi yapıştırmanız gerekiyor. Kurulum adımları için Claude'un size verdiği talimatlara bakın.
+  </div>
+
+  <div id="syncStatus" style="color:#f2ede1cc;font-size:11.5px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;"></div>
+
+  <div class="footer-actions top-actions">
+    <div class="note" id="driveStatus">Veriler hesabınıza özel olarak bulutta saklanır. Ekstra güvence için "Google Drive'a yedekle" butonuyla kendi Drive hesabınıza da kopya alabilirsiniz.</div>
+    <div class="export-btns">
+      <button id="driveBackupBtn">Google Drive'a yedekle</button>
+      <button id="driveRestoreBtn">Google Drive'dan geri yükle</button>
+    </div>
+  </div>
+
+  <div class="type-toggle" id="typeToggle">
+    <button data-type="all" class="active">Tümü</button>
+    <button data-type="gelir">Gelir</button>
+    <button data-type="gider">Gider</button>
+  </div>
+
+  <div class="panel">
+    <div class="summary-strip">
+      <div class="sum-box income">
+        <div class="lbl">Bu ay gelir</div>
+        <div class="val" id="sumIncome">₺0</div>
+      </div>
+      <div class="sum-box">
+        <div class="lbl">Bu ay gider</div>
+        <div class="val" id="sumExpense">₺0</div>
+      </div>
+      <div class="sum-box balance">
+        <div class="lbl">Toplam bakiye (devreden)</div>
+        <div class="val" id="sumBalance">₺0</div>
+      </div>
+    </div>
+
+    <form class="entry" id="entryForm">
+      <div class="entry-grid">
+        <div>
+          <label>Tür</label>
+          <select id="fType">
+            <option value="gider">Gider</option>
+            <option value="gelir">Gelir</option>
+          </select>
+        </div>
+        <div>
+          <label>Tutar (₺)</label>
+          <input type="number" id="fAmount" step="0.01" min="0" required placeholder="0,00">
+        </div>
+        <div>
+          <label>Kategori</label>
+          <select id="fCategory"></select>
+        </div>
+        <div>
+          <label>Tarih</label>
+          <input type="date" id="fDate">
+        </div>
+      </div>
+      <div class="entry-debt" id="debtRow" style="display:none;">
+        <label class="chk"><input type="checkbox" id="fDebt"> Borç alındı (geri ödenecek)</label>
+        <div id="fDebtDueWrap" style="display:none;">
+          <label>Ödeme tarihi</label>
+          <input type="date" id="fDebtDue">
+        </div>
+      </div>
+      <div class="entry-note">
+        <label>Açıklama (opsiyonel)</label>
+        <input type="text" id="fNote" placeholder="ör. kırtasiye alışverişi" maxlength="80">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" id="entrySubmitBtn" style="flex:1;">Ekle</button>
+        <button type="button" id="entryCancelBtn" style="display:none; flex:0 0 auto; background:var(--paper-2); color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:0 16px; cursor:pointer; margin-bottom:14px;">İptal</button>
+      </div>
+    </form>
+
+    <details class="manage-cats" id="reminderSection" open>
+      <summary>Ödeme hatırlatmaları <span id="reminderCount"></span></summary>
+      <div class="reminder-box">
+        <form id="reminderForm" class="reminder-form">
+          <div>
+            <label>Kategori</label>
+            <select id="rCategory"></select>
+          </div>
+          <div>
+            <label>Tutar (₺)</label>
+            <input type="number" id="rAmount" step="0.01" min="0" required placeholder="0,00">
+          </div>
+          <div>
+            <label>Vade tarihi</label>
+            <input type="date" id="rDate">
+          </div>
+          <div>
+            <label>Tekrar</label>
+            <select id="rRecurrence">
+              <option value="none">Tekrarlamaz</option>
+              <option value="weekly">Haftalık</option>
+              <option value="monthly">Aylık</option>
+              <option value="yearly">Yıllık</option>
+            </select>
+          </div>
+          <div>
+            <label>Taksit sayısı</label>
+            <input type="number" id="rRecurCount" min="1" step="1" placeholder="sınırsız">
+          </div>
+          <div>
+            <label>Not (opsiyonel)</label>
+            <input type="text" id="rNote" placeholder="ör. elektrik faturası" maxlength="60">
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="submit" id="reminderSubmitBtn" style="flex:1;">Ekle</button>
+            <button type="button" id="reminderCancelBtn" style="display:none;">İptal</button>
+          </div>
+        </form>
+        <div id="reminderTotal" class="reminder-total"></div>
+        <div id="reminderList"></div>
+      </div>
+    </details>
+
+    <details class="manage-cats" id="goldSection" open>
+      <summary>Altın borç / alacak <span id="goldCount"></span></summary>
+      <div class="reminder-box">
+        <form id="goldForm" class="reminder-form gold-form">
+          <div>
+            <label>Yön</label>
+            <select id="gDir">
+              <option value="borc">Borç (aldım)</option>
+              <option value="alacak">Alacak (verdim)</option>
+            </select>
+          </div>
+          <div>
+            <label>Cins</label>
+            <select id="gType">
+              <option value="gram">Gram altın</option>
+              <option value="ceyrek">Çeyrek altın</option>
+            </select>
+          </div>
+          <div>
+            <label id="gQtyLabel">Miktar (gr)</label>
+            <input type="number" id="gQty" step="any" min="0" required placeholder="0">
+          </div>
+          <div>
+            <label>Kimden</label>
+            <input type="text" id="gWho" placeholder="ör. Ahmet amca" maxlength="40">
+          </div>
+          <div>
+            <label>Alış tarihi</label>
+            <input type="date" id="gDate">
+          </div>
+          <div id="gDueWrap">
+            <label>Ödeme tarihi</label>
+            <input type="date" id="gDue">
+          </div>
+          <div>
+            <label>Not (opsiyonel)</label>
+            <input type="text" id="gNote" placeholder="ör. düğün altını" maxlength="60">
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="submit" id="goldSubmitBtn" style="flex:1;">Ekle</button>
+            <button type="button" id="goldCancelBtn" style="display:none;">İptal</button>
+          </div>
+        </form>
+        <div class="gold-prices">
+          <div><label>Gram altın fiyatı (₺)</label><input type="number" id="gPriceGram" step="0.01" min="0" placeholder="0,00"></div>
+          <div><label>Çeyrek altın fiyatı (₺)</label><input type="number" id="gPriceCeyrek" step="0.01" min="0" placeholder="0,00"></div>
+          <div class="gp-hint">Güncel fiyatı kendin gir; TL karşılığı buna göre hesaplanır.</div>
+        </div>
+        <div id="goldTotal" class="reminder-total"></div>
+        <div id="goldList"></div>
+      </div>
+    </details>
+
+    <details class="manage-cats">
+      <summary>Kategorileri düzenle</summary>
+      <div class="cat-editor" id="catEditor"></div>
+    </details>
+
+    <div class="cat-filter" id="catFilter"></div>
+
+    <div class="ledger" id="ledger"></div>
+  </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+let state = { expenses: [], reminders: [], categories: { gider: [], gelir: [] } };
+let activeCat = 'all';
+let activeType = 'all';
+let formType = 'gider';
+let editingId = null;
+let suppressNextSave = false;
+
+function fmt(n){
+  return '₺' + Number(n).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtSigned(n, type){
+  const s = fmt(Math.abs(n));
+  return (type === 'gelir' ? '+ ' : '− ') + s;
+}
+function todayISO(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+// ================================================================
+// BURAYA KENDİ FIREBASE AYARLARINIZI YAPIŞTIRIN
+// Firebase Console > Proje Ayarları > "Web uygulaması ekle" adımından
+// aldığınız firebaseConfig nesnesini aşağıya yapıştırın.
+// ================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyCyrU-kSR9cZw6d4gw-TAB5JyivNuTfJaQ",
+  authDomain: "ev-butcesi-32990.firebaseapp.com",
+  projectId: "ev-butcesi-32990",
+  storageBucket: "ev-butcesi-32990.firebasestorage.app",
+  messagingSenderId: "712601054062",
+  appId: "1:712601054062:web:7928f4437556d0587baf7f"
+};
+// ================================================================
+
+// ================================================================
+// BURAYA GOOGLE DRIVE OAUTH CLIENT ID'NİZİ YAPIŞTIRIN
+// Google Cloud Console > APIs & Services > Credentials adımından
+// aldığınız "...apps.googleusercontent.com" ile biten Client ID'yi
+// aşağıya yapıştırın.
+// ================================================================
+const GOOGLE_CLIENT_ID = "134706298782-huhb1l1l9ulphl7psveroq92bnfdned4.apps.googleusercontent.com";
+const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+// ================================================================
+
+const DEBT_CAT = 'Alınan Borç';
+
+function ensureDefaults(){
+  if(!state.expenses) state.expenses = [];
+  if(!state.reminders) state.reminders = [];
+  if(!state.gold) state.gold = {};
+  if(!Array.isArray(state.gold.debts)) state.gold.debts = [];
+  if(!state.gold.prices) state.gold.prices = { gram: '', ceyrek: '' };
+  if(!state.categories || (!state.categories.gider && !state.categories.gelir)){
+    state.categories = {
+      gider: ['Kira','Market','Fatura','Ulaşım','Sağlık','Eğlence','Diğer'],
+      gelir: ['Maaş','Ek Gelir','Diğer']
+    };
+  }
+  // 'Alınan Borç' gelir kategorisini bir kez ekle (silinirse tekrar eklenmez)
+  if(!state.debtCatSeeded){
+    if(!state.categories.gelir) state.categories.gelir = [];
+    if(!state.categories.gelir.includes(DEBT_CAT)) state.categories.gelir.push(DEBT_CAT);
+    state.debtCatSeeded = true;
+  }
+  state.expenses.forEach(e => { if(!e.type) e.type = 'gider'; });
+  sortCategories();
+}
+
+function sortCategories(){
+  ['gider','gelir'].forEach(type => {
+    if(state.categories[type]) state.categories[type].sort((a,b) => a.localeCompare(b, 'tr'));
+  });
+}
+
+let budgetDocRef = null;
+let firestoreReady = false;
+let firebaseApp = null;
+let firebaseAuth = null;
+let unsubscribeSnapshot = null;
+let currentUser = null;
+let authMode = 'login'; // 'login' | 'signup'
+
+function setSyncStatus(text){
+  const el = document.getElementById('syncStatus');
+  if(el) el.textContent = text;
+}
+
+function showAuthScreen(){
+  document.getElementById('authScreen').style.display = 'block';
+  document.getElementById('appContent').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+}
+
+function showAppContent(){
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appContent').style.display = 'block';
+  document.getElementById('logoutBtn').style.display = 'inline-block';
+}
+
+function setAuthError(text){
+  const el = document.getElementById('authError');
+  if(!text){ el.style.display = 'none'; el.textContent = ''; return; }
+  el.style.display = 'block';
+  el.textContent = text;
+}
+
+function translateAuthError(code){
+  const map = {
+    'auth/invalid-email': 'Geçersiz e-posta adresi.',
+    'auth/user-not-found': 'Bu e-posta ile kayıtlı hesap bulunamadı.',
+    'auth/wrong-password': 'Şifre hatalı.',
+    'auth/invalid-credential': 'E-posta veya şifre hatalı.',
+    'auth/email-already-in-use': 'Bu e-posta ile zaten bir hesap var.',
+    'auth/weak-password': 'Şifre en az 6 karakter olmalı.',
+    'auth/missing-password': 'Lütfen şifrenizi girin.'
+  };
+  return map[code] || ('Bir hata oluştu: ' + code);
+}
+
+function loadState(){
+  if(firebaseConfig.apiKey === "BURAYA_YAZIN"){
+    document.getElementById('configWarning').style.display = 'block';
+    setSyncStatus('Çevrimdışı — sadece bu tarayıcıda çalışıyor');
+    showAppContent();
+    ensureDefaults();
+    render();
+    return;
+  }
+  try{
+    firebaseApp = initializeApp(firebaseConfig);
+    firebaseAuth = getAuth(firebaseApp);
+
+    onAuthStateChanged(firebaseAuth, (user) => {
+      currentUser = user;
+      if(unsubscribeSnapshot){ unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+      if(user){
+        showAppContent();
+        connectUserData(user.uid);
+      } else {
+        showAuthScreen();
+      }
+    });
+  } catch(e){
+    console.error(e);
+    setSyncStatus('Firebase ayarları hatalı — lütfen kontrol edin');
+    showAppContent();
+    ensureDefaults();
+    render();
+  }
+}
+
+function connectUserData(uid){
+  const db = getFirestore(firebaseApp);
+  budgetDocRef = doc(db, "aile-butcesi", uid);
+  firestoreReady = true;
+  setSyncStatus('Bağlanıyor…');
+
+  unsubscribeSnapshot = onSnapshot(budgetDocRef, (snap) => {
+    if(snap.exists()){
+      suppressNextSave = true;
+      state = snap.data();
+      ensureDefaults();
+      render();
+      setSyncStatus('Hesabınıza bağlı · canlı senkronize ediliyor');
+    } else {
+      state = { expenses: [], reminders: [], categories: { gider: [], gelir: [] } };
+      ensureDefaults();
+      setDoc(budgetDocRef, state);
+      setSyncStatus('Bütçeniz oluşturuldu · canlı senkronize ediliyor');
+      render();
+    }
+  }, (err) => {
+    console.error(err);
+    setSyncStatus('Bağlantı hatası — internet bağlantınızı kontrol edin');
+  });
+}
+
+function saveState(){
+  ensureDefaults();
+  if(suppressNextSave){
+    // this state change came FROM Firestore, don't write it straight back
+    suppressNextSave = false;
+    return;
+  }
+  if(firestoreReady && budgetDocRef){
+    setDoc(budgetDocRef, state).catch(e => {
+      console.error('Kaydetme hatası', e);
+      setSyncStatus('Kaydedilemedi — internet bağlantınızı kontrol edin');
+    });
+  }
+}
+
+function renderTypeToggle(){
+  document.querySelectorAll('#typeToggle button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === activeType);
+  });
+}
+
+function renderCategorySelect(){
+  const sel = document.getElementById('fCategory');
+  let list = (state.categories[formType] || []).slice();
+  // 'Alınan Borç' listenin sonunda dursun, varsayılan seçili kategori olmasın
+  if(formType === 'gelir' && list.includes(DEBT_CAT)){
+    list = list.filter(c => c !== DEBT_CAT).concat(DEBT_CAT);
+  }
+  sel.innerHTML = list.map(c => `<option>${c}</option>`).join('');
+}
+
+function renderReminderCategorySelect(){
+  const sel = document.getElementById('rCategory');
+  const list = state.categories.gider || [];
+  const prev = sel.value;
+  sel.innerHTML = list.map(c => `<option>${c}</option>`).join('');
+  if(list.includes(prev)) sel.value = prev;
+}
+
+function recurrenceLabel(r, count){
+  const map = { weekly: '↻ Haftalık', monthly: '↻ Aylık', yearly: '↻ Yıllık' };
+  const base = map[r] || '';
+  if(!base) return '';
+  return (count != null) ? `${base} (${count} kaldı)` : base;
+}
+
+function nextDueDate(dateStr, recurrence){
+  const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+  if(recurrence === 'weekly') d.setDate(d.getDate() + 7);
+  else if(recurrence === 'monthly') d.setMonth(d.getMonth() + 1);
+  else if(recurrence === 'yearly') d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0,10);
+}
+
+function reminderInstallments(r){
+  if(r.recurrence && r.recurrence !== 'none' && r.recurCount != null && Number(r.recurCount) > 0) return Number(r.recurCount);
+  return 1;
+}
+function reminderFullAmount(r){
+  return (r.originalAmount != null && r.originalAmount > r.amount) ? Number(r.originalAmount) : Number(r.amount);
+}
+// bu dönemin kalan tutarı + sonraki taksitler (taksit sayısı × taksit tutarı)
+function reminderRemainingTotal(r){
+  const n = reminderInstallments(r);
+  return Number(r.amount) + (n - 1) * reminderFullAmount(r);
+}
+
+function renderReminders(){
+  const list = [...(state.reminders||[])].sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  const wrap = document.getElementById('reminderList');
+  const countEl = document.getElementById('reminderCount');
+  const totalEl = document.getElementById('reminderTotal');
+  countEl.textContent = list.length ? `(${list.length})` : '';
+  const total = list.reduce((s,r) => s + Number(r.amount), 0);
+  const grandTotal = list.reduce((s,r) => s + reminderRemainingTotal(r), 0);
+  const hasInstallments = list.some(r => reminderInstallments(r) > 1);
+  totalEl.innerHTML = list.length
+    ? `<span class="rt-line">Toplam bekleyen (bu dönem): ${fmt(total)}</span>` +
+      (hasInstallments ? `<span class="rt-line rt-grand">Taksitler dahil toplam kalan: ${fmt(grandTotal)}</span>` : '')
+    : '';
+  if(list.length === 0){
+    wrap.innerHTML = '<div class="reminder-empty">Bekleyen hatırlatma yok.</div>';
+    return;
+  }
+  const today = todayISO();
+  const monthNames = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+  const groups = {};
+  list.forEach(r => {
+    const key = (r.date||'').slice(0,7) || 'Tarihsiz';
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(r);
+  });
+
+  let html = '';
+  Object.keys(groups).sort().forEach(key => {
+    let title = key;
+    if(key !== 'Tarihsiz'){
+      const [y,m] = key.split('-');
+      title = monthNames[parseInt(m,10)-1] + ' ' + y;
+    }
+    const monthTotal = groups[key].reduce((s,r) => s + Number(r.amount), 0);
+    html += `<div class="reminder-month-title">${title} <span class="rmonth-total">${fmt(monthTotal)}</span></div>`;
+    groups[key].forEach(r => {
+      const overdue = r.date && r.date < today;
+      const recLabel = recurrenceLabel(r.recurrence, r.recurCount);
+      const isPartial = r.originalAmount != null && r.originalAmount > r.amount + 0.005;
+      const nInst = reminderInstallments(r);
+      const instHtml = nInst > 1
+        ? `<div class="rinst">${nInst} taksit × ${fmt(reminderFullAmount(r))} = <b>${fmt(reminderRemainingTotal(r))}</b></div>`
+        : '';
+      const amtHtml = (isPartial
+        ? `${fmt(r.amount)}<div class="rorig">Toplam: ${fmt(r.originalAmount)}</div>`
+        : fmt(r.amount)) + instHtml;
+      html += `<div class="reminder-item ${overdue ? 'overdue' : ''}" data-id="${r.id}">
+        <div class="rdate">${r.date ? r.date.slice(8,10)+'.'+r.date.slice(5,7) : '—'}</div>
+        <div>${r.category}${r.note ? `<span class="rnote"> · ${r.note}</span>` : ''}${recLabel ? `<span class="rrecur">${recLabel}</span>` : ''}${isPartial ? `<span class="rrecur">Kısmi ödendi</span>` : ''}</div>
+        <div class="ramt">${amtHtml}</div>
+        <button class="rdone" data-id="${r.id}" title="Ödeme yap">✓</button>
+        <button class="redit" data-id="${r.id}" title="Düzenle">✎</button>
+        <button class="rdel" data-id="${r.id}" title="Sil">✕</button>
+      </div>`;
+    });
+  });
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('.rdone').forEach(btn => {
+    btn.onclick = () => completeReminder(btn.dataset.id);
+  });
+  wrap.querySelectorAll('.redit').forEach(btn => {
+    btn.onclick = () => startEditReminder(btn.dataset.id);
+  });
+  wrap.querySelectorAll('.rdel').forEach(btn => {
+    btn.onclick = () => {
+      if(!confirm('Bu hatırlatmayı silmek istediğinize emin misiniz?')) return;
+      if(editingReminderId === btn.dataset.id) cancelEditReminder();
+      state.reminders = state.reminders.filter(r => r.id !== btn.dataset.id);
+      saveState();
+      renderReminders();
+    };
+  });
+}
+
+function completeReminder(id){
+  const rec = state.reminders.find(r => r.id === id);
+  if(!rec) return;
+  const remainingBefore = rec.amount;
+  const input = prompt(`Ödenen tutarı girin (kalan: ${fmt(remainingBefore)}):`, remainingBefore);
+  if(input === null) return;
+  const paid = parseFloat(String(input).replace(',', '.'));
+  if(!paid || paid <= 0){
+    alert('Geçerli bir tutar girin.');
+    return;
+  }
+  const dateInput = prompt('Ödeme tarihi (YYYY-AA-GG), bugünse boş bırakabilirsiniz:', todayISO());
+  if(dateInput === null) return;
+  const paidDate = (dateInput.trim() && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) ? dateInput.trim() : todayISO();
+
+  state.expenses.push({
+    id: 'e' + Date.now() + Math.random().toString(36).slice(2,6),
+    amount: Math.min(paid, remainingBefore),
+    type: 'gider',
+    category: rec.category,
+    date: paidDate,
+    note: rec.note || ''
+  });
+
+  const fullyPaid = paid >= remainingBefore - 0.005;
+
+  if(!fullyPaid){
+    // kısmi ödeme: hatırlatmada kalan tutarı azalt, listede tut
+    if(rec.originalAmount == null) rec.originalAmount = remainingBefore;
+    rec.amount = remainingBefore - paid;
+    saveState();
+    render();
+    return;
+  }
+
+  // tamamen ödendi: hatırlatmayı kaldır, tekrar varsa yenisini oluştur
+  const fullAmount = rec.originalAmount != null ? rec.originalAmount : remainingBefore;
+  state.reminders = state.reminders.filter(r => r.id !== id);
+  if(rec.recurrence && rec.recurrence !== 'none'){
+    const hasLimit = rec.recurCount != null;
+    const remainingCount = hasLimit ? rec.recurCount - 1 : null;
+    if(!hasLimit || remainingCount > 0){
+      state.reminders.push({
+        id: 'r' + Date.now() + Math.random().toString(36).slice(2,6),
+        amount: fullAmount,
+        category: rec.category,
+        date: nextDueDate(rec.date, rec.recurrence),
+        note: rec.note || '',
+        recurrence: rec.recurrence,
+        recurCount: hasLimit ? remainingCount : null
+      });
+    }
+  }
+  saveState();
+  render();
+}
+
+let editingReminderId = null;
+
+function startEditReminder(id){
+  const rec = state.reminders.find(r => r.id === id);
+  if(!rec) return;
+  editingReminderId = id;
+  renderReminderCategorySelect();
+  document.getElementById('rCategory').value = rec.category;
+  document.getElementById('rAmount').value = rec.amount;
+  document.getElementById('rDate').value = rec.date || todayISO();
+  document.getElementById('rNote').value = rec.note || '';
+  document.getElementById('rRecurrence').value = rec.recurrence || 'none';
+  document.getElementById('rRecurCount').value = (rec.recurCount != null) ? rec.recurCount : '';
+  document.getElementById('reminderSubmitBtn').textContent = 'Güncelle';
+  document.getElementById('reminderCancelBtn').style.display = 'inline-block';
+}
+
+function cancelEditReminder(){
+  editingReminderId = null;
+  document.getElementById('reminderForm').reset();
+  document.getElementById('rDate').value = todayISO();
+  document.getElementById('rRecurrence').value = 'none';
+  document.getElementById('rRecurCount').value = '';
+  document.getElementById('reminderSubmitBtn').textContent = 'Ekle';
+  document.getElementById('reminderCancelBtn').style.display = 'none';
+  renderReminderCategorySelect();
+}
+
+document.getElementById('reminderForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const amount = parseFloat(document.getElementById('rAmount').value);
+  if(!amount || amount <= 0) return;
+  const category = document.getElementById('rCategory').value;
+  const date = document.getElementById('rDate').value || todayISO();
+  const note = document.getElementById('rNote').value.trim();
+  const recurrence = document.getElementById('rRecurrence').value;
+  const recurCountRaw = document.getElementById('rRecurCount').value;
+  const recurCount = (recurrence !== 'none' && recurCountRaw !== '') ? parseInt(recurCountRaw, 10) : null;
+
+  if(editingReminderId){
+    const rec = state.reminders.find(r => r.id === editingReminderId);
+    if(rec){ rec.amount = amount; rec.originalAmount = null; rec.category = category; rec.date = date; rec.note = note; rec.recurrence = recurrence; rec.recurCount = recurCount; }
+    cancelEditReminder();
+  } else {
+    state.reminders.push({
+      id: 'r' + Date.now() + Math.random().toString(36).slice(2,6),
+      amount, category, date, note, recurrence, recurCount
+    });
+    document.getElementById('reminderForm').reset();
+    document.getElementById('rDate').value = todayISO();
+    document.getElementById('rRecurrence').value = 'none';
+    document.getElementById('rRecurCount').value = '';
+  }
+  saveState();
+  renderReminders();
+});
+
+
+document.getElementById('reminderCancelBtn').addEventListener('click', cancelEditReminder);
+
+// ================= Altın borçları =================
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtQty(n){ return Number(n).toLocaleString('tr-TR', {maximumFractionDigits: 3}); }
+function goldName(t){ return t === 'ceyrek' ? 'Çeyrek altın' : 'Gram altın'; }
+function goldUnit(t){ return t === 'ceyrek' ? 'adet' : 'gr'; }
+function goldPrice(t){
+  const v = parseFloat(state.gold.prices && state.gold.prices[t === 'ceyrek' ? 'ceyrek' : 'gram']);
+  return v > 0 ? v : 0;
+}
+let editingGoldId = null;
+
+function goldSums(list){
+  return {
+    gram: list.filter(d => d.type !== 'ceyrek').reduce((a,d) => a + Number(d.qty), 0),
+    ceyrek: list.filter(d => d.type === 'ceyrek').reduce((a,d) => a + Number(d.qty), 0)
+  };
+}
+function goldDescribe(sm){
+  const parts = [];
+  if(sm.gram > 0) parts.push(`${fmtQty(sm.gram)} gr gram altın`);
+  if(sm.ceyrek > 0) parts.push(`${fmtQty(sm.ceyrek)} adet çeyrek altın`);
+  return parts.join(' + ');
+}
+function goldValue(sm){
+  const gp = goldPrice('gram'), cp = goldPrice('ceyrek');
+  const missing = [];
+  if(sm.gram > 0 && !gp) missing.push('gram');
+  if(sm.ceyrek > 0 && !cp) missing.push('çeyrek');
+  return { val: (gp ? sm.gram * gp : 0) + (cp ? sm.ceyrek * cp : 0), missing, any: (sm.gram > 0 && gp) || (sm.ceyrek > 0 && cp) };
+}
+
+function renderGold(){
+  const g = state.gold;
+  const list = [...g.debts].sort((a,b) => (a.due || a.date || '').localeCompare(b.due || b.date || ''));
+  const wrap = document.getElementById('goldList');
+  const countEl = document.getElementById('goldCount');
+  const totalEl = document.getElementById('goldTotal');
+  countEl.textContent = list.length ? `(${list.length})` : '';
+
+  const pg = document.getElementById('gPriceGram'), pc = document.getElementById('gPriceCeyrek');
+  if(document.activeElement !== pg) pg.value = g.prices.gram || '';
+  if(document.activeElement !== pc) pc.value = g.prices.ceyrek || '';
+
+  if(list.length === 0){
+    totalEl.innerHTML = '';
+    wrap.innerHTML = '<div class="reminder-empty">Kayıtlı altın borcu / alacağı yok.</div>';
+    return;
+  }
+
+  const debts = list.filter(d => d.dir !== 'alacak');
+  const recvs = list.filter(d => d.dir === 'alacak');
+  const sd = goldSums(debts), sr = goldSums(recvs);
+  const vd = goldValue(sd), vr = goldValue(sr);
+
+  let html = '';
+  if(debts.length){
+    html += `<span class="rt-line">Borcum: ${goldDescribe(sd)}${vd.any ? ' · ≈ ' + fmt(vd.val) : ''}</span>`;
+  }
+  if(recvs.length){
+    html += `<span class="rt-line rt-grand">Alacağım: ${goldDescribe(sr)}${vr.any ? ' · ≈ ' + fmt(vr.val) : ''}</span>`;
+  }
+  const allMissing = [...new Set([...vd.missing, ...vr.missing])];
+  if(debts.length && recvs.length && allMissing.length === 0){
+    const net = vr.val - vd.val;
+    html += `<span class="rt-line rt-grand">Net (alacak − borç): ${net >= 0 ? '+' : '−'} ${fmt(Math.abs(net))}</span>`;
+  }
+  if(allMissing.length){
+    html += `<span class="rt-line rt-grand" style="font-weight:400;opacity:0.6;">${allMissing.join(', ')} fiyatı girilmedi; TL karşılığı için yukarıya güncel fiyat gir.</span>`;
+  }
+  totalEl.innerHTML = html;
+
+  const today = todayISO();
+  function itemHtml(d){
+    const isRecv = d.dir === 'alacak';
+    const overdue = !isRecv && d.due && d.due < today;
+    const shown = isRecv ? d.date : (d.due || d.date);
+    const dd = shown ? shown.slice(8,10) + '.' + shown.slice(5,7) : '—';
+    const dateTitle = isRecv ? 'Veriliş tarihi' : (d.due ? 'Ödeme tarihi' : 'Alış tarihi');
+    const partial = d.origQty != null && d.origQty > d.qty + 0.0001;
+    const price = goldPrice(d.type);
+    const valHtml = price ? `<div class="rval">≈ ${fmt(Number(d.qty) * price)}</div>` : '';
+    const tag = isRecv ? `<span class="gtag alacak">Alacak</span>` : `<span class="gtag borc">Borç</span>`;
+    const noDate = (!isRecv && !d.due) ? `<span class="rrecur">Ödeme tarihi yok</span>` : '';
+    return `<div class="reminder-item ${overdue ? 'overdue' : ''}" data-id="${esc(d.id)}">
+      <div class="rdate" title="${dateTitle}">${dd}</div>
+      <div>${goldName(d.type)}${tag}${d.who ? `<span class="rnote"> · ${esc(d.who)}</span>` : ''}${d.note ? `<span class="rnote"> · ${esc(d.note)}</span>` : ''}${partial ? `<span class="rrecur">Kısmi ${isRecv ? 'tahsil edildi' : 'ödendi'}</span>` : ''}${noDate}</div>
+      <div class="ramt">${fmtQty(d.qty)} ${goldUnit(d.type)}${partial ? `<div class="rorig">Başlangıç: ${fmtQty(d.origQty)} ${goldUnit(d.type)}</div>` : ''}${valHtml}</div>
+      <button class="rdone gdone" data-id="${esc(d.id)}" title="${isRecv ? 'Tahsil edildi' : 'Geri ödendi'}">✓</button>
+      <button class="redit gedit" data-id="${esc(d.id)}" title="Düzenle">✎</button>
+      <button class="rdel gdel" data-id="${esc(d.id)}" title="Sil">✕</button>
+    </div>`;
+  }
+
+  let items = '';
+  if(debts.length){
+    items += `<div class="reminder-month-title">Borçlarım <span class="rmonth-total">${vd.any ? fmt(vd.val) : ''}</span></div>`;
+    items += debts.map(itemHtml).join('');
+  }
+  if(recvs.length){
+    items += `<div class="reminder-month-title">Alacaklarım <span class="rmonth-total">${vr.any ? fmt(vr.val) : ''}</span></div>`;
+    items += recvs.map(itemHtml).join('');
+  }
+  wrap.innerHTML = items;
+
+  wrap.querySelectorAll('.gdone').forEach(btn => btn.onclick = () => completeGold(btn.dataset.id));
+  wrap.querySelectorAll('.gedit').forEach(btn => btn.onclick = () => startEditGold(btn.dataset.id));
+  wrap.querySelectorAll('.gdel').forEach(btn => {
+    btn.onclick = () => {
+      if(!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+      if(editingGoldId === btn.dataset.id) cancelEditGold();
+      state.gold.debts = state.gold.debts.filter(d => d.id !== btn.dataset.id);
+      saveState();
+      renderGold();
+    };
+  });
+}
+
+function completeGold(id){
+  const rec = state.gold.debts.find(d => d.id === id);
+  if(!rec) return;
+  const unit = goldUnit(rec.type);
+  const isRecv = rec.dir === 'alacak';
+  const input = prompt(`${isRecv ? 'Tahsil edilen' : 'Geri ödenen'} miktarı girin (kalan: ${fmtQty(rec.qty)} ${unit}):`, rec.qty);
+  if(input === null) return;
+  const paid = parseFloat(String(input).replace(',', '.'));
+  if(!paid || paid <= 0){ alert('Geçerli bir miktar girin.'); return; }
+  if(paid >= rec.qty - 0.0001){
+    state.gold.debts = state.gold.debts.filter(d => d.id !== id);
+  } else {
+    if(rec.origQty == null) rec.origQty = rec.qty;
+    rec.qty = Math.round((rec.qty - paid) * 1000) / 1000;
+  }
+  saveState();
+  renderGold();
+}
+
+function updateGoldDirUI(){
+  const isRecv = document.getElementById('gDir').value === 'alacak';
+  document.getElementById('gDueWrap').style.display = isRecv ? 'none' : '';
+  if(isRecv) document.getElementById('gDue').value = '';
+}
+
+function updateGoldQtyLabel(){
+  const t = document.getElementById('gType').value;
+  document.getElementById('gQtyLabel').textContent = t === 'ceyrek' ? 'Adet' : 'Miktar (gr)';
+}
+
+function startEditGold(id){
+  const rec = state.gold.debts.find(d => d.id === id);
+  if(!rec) return;
+  editingGoldId = id;
+  document.getElementById('gDir').value = rec.dir === 'alacak' ? 'alacak' : 'borc';
+  document.getElementById('gType').value = rec.type || 'gram';
+  updateGoldQtyLabel();
+  document.getElementById('gQty').value = rec.qty;
+  document.getElementById('gWho').value = rec.who || '';
+  document.getElementById('gDate').value = rec.date || todayISO();
+  document.getElementById('gDue').value = rec.due || '';
+  document.getElementById('gNote').value = rec.note || '';
+  updateGoldDirUI();
+  document.getElementById('goldSubmitBtn').textContent = 'Güncelle';
+  document.getElementById('goldCancelBtn').style.display = 'inline-block';
+}
+
+function cancelEditGold(){
+  editingGoldId = null;
+  document.getElementById('goldForm').reset();
+  document.getElementById('gDate').value = todayISO();
+  updateGoldQtyLabel();
+  updateGoldDirUI();
+  document.getElementById('goldSubmitBtn').textContent = 'Ekle';
+  document.getElementById('goldCancelBtn').style.display = 'none';
+}
+
+document.getElementById('gType').addEventListener('change', updateGoldQtyLabel);
+document.getElementById('gDir').addEventListener('change', updateGoldDirUI);
+document.getElementById('goldCancelBtn').addEventListener('click', cancelEditGold);
+
+document.getElementById('goldForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const qty = parseFloat(document.getElementById('gQty').value);
+  if(!qty || qty <= 0) return;
+  const dir = document.getElementById('gDir').value === 'alacak' ? 'alacak' : 'borc';
+  const type = document.getElementById('gType').value;
+  const who = document.getElementById('gWho').value.trim();
+  const date = document.getElementById('gDate').value || todayISO();
+  const due = dir === 'borc' ? (document.getElementById('gDue').value || '') : '';
+  const note = document.getElementById('gNote').value.trim();
+
+  if(editingGoldId){
+    const rec = state.gold.debts.find(d => d.id === editingGoldId);
+    if(rec){ rec.dir = dir; rec.type = type; rec.qty = qty; rec.origQty = null; rec.who = who; rec.date = date; rec.due = due; rec.note = note; }
+    cancelEditGold();
+  } else {
+    state.gold.debts.push({
+      id: 'g' + Date.now() + Math.random().toString(36).slice(2,6),
+      dir, type, qty, who, date, due, note
+    });
+    document.getElementById('goldForm').reset();
+    document.getElementById('gDate').value = todayISO();
+    updateGoldQtyLabel();
+    updateGoldDirUI();
+  }
+  saveState();
+  renderGold();
+});
+
+['gPriceGram','gPriceCeyrek'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    state.gold.prices.gram = document.getElementById('gPriceGram').value;
+    state.gold.prices.ceyrek = document.getElementById('gPriceCeyrek').value;
+    saveState();
+    renderGold();
+  });
+});
+// ================= /Altın borçları =================
+
+function renderCatEditor(){
+  const wrap = document.getElementById('catEditor');
+  let html = '';
+  ['gider','gelir'].forEach(type => {
+    const label = type === 'gider' ? 'Gider kategorileri' : 'Gelir kategorileri';
+    html += `<div style="width:100%;font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.5;margin-top:6px;">${label}</div>`;
+    (state.categories[type]||[]).forEach((cat, idx) => {
+      html += `<span class="cat-pill">
+        <input type="text" value="${cat}" data-type="${type}" data-idx="${idx}">
+        <button class="rm" data-type="${type}" data-idx="${idx}">✕</button>
+      </span>`;
+    });
+    html += `<span class="add-cat">
+      <input type="text" placeholder="Yeni…" data-newcat="${type}">
+      <button data-addcat="${type}">+</button>
+    </span>`;
+  });
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('input[data-type]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const type = inp.dataset.type, idx = parseInt(inp.dataset.idx, 10);
+      const oldName = state.categories[type][idx];
+      const newName = inp.value.trim();
+      if(!newName) { inp.value = oldName; return; }
+      state.categories[type][idx] = newName;
+      state.expenses.forEach(e => { if(e.type===type && e.category===oldName) e.category = newName; });
+      sortCategories();
+      saveState();
+      render();
+    });
+  });
+  wrap.querySelectorAll('.rm').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.dataset.type, idx = parseInt(btn.dataset.idx, 10);
+      const catName = state.categories[type][idx];
+      if(!confirm(`"${catName}" kategorisini silmek istediğinize emin misiniz?`)) return;
+      state.categories[type].splice(idx, 1);
+      saveState();
+      render();
+    });
+  });
+  wrap.querySelectorAll('[data-addcat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.dataset.addcat;
+      const input = wrap.querySelector(`input[data-newcat="${type}"]`);
+      const name = input.value.trim();
+      if(!name) return;
+      state.categories[type].push(name);
+      input.value = '';
+      sortCategories();
+      saveState();
+      render();
+    });
+  });
+}
+
+function renderCatFilter(){
+  const relevant = state.expenses.filter(e => activeType==='all' ? true : e.type===activeType);
+  const cats = ['all', ...new Set(relevant.map(e=>e.category))];
+  const wrap = document.getElementById('catFilter');
+  wrap.innerHTML = cats.map(c => {
+    const label = c==='all' ? 'Tümü' : c;
+    return `<span class="chip ${activeCat===c?'active':''}" data-cat="${c}">${label}</span>`;
+  }).join('');
+  wrap.querySelectorAll('.chip').forEach(chip => {
+    chip.onclick = () => { activeCat = chip.dataset.cat; render(); };
+  });
+}
+
+function filteredExpenses(){
+  return state.expenses.filter(e => {
+    if(activeType !== 'all' && e.type !== activeType) return false;
+    if(activeCat !== 'all' && e.category !== activeCat) return false;
+    return true;
+  });
+}
+
+function renderSummary(list){
+  const now = new Date();
+  const ym = now.toISOString().slice(0,7);
+  const thisMonth = list.filter(e=>e.date && e.date.slice(0,7)===ym);
+  const income = thisMonth.filter(e=>e.type==='gelir').reduce((s,e)=>s+Number(e.amount),0);
+  const expense = thisMonth.filter(e=>e.type==='gider').reduce((s,e)=>s+Number(e.amount),0);
+  document.getElementById('sumIncome').textContent = fmt(income);
+  document.getElementById('sumExpense').textContent = fmt(expense);
+
+  // Toplam bakiye tüm zamanları kapsar ve filtrelerden etkilenmez — devreden bakiye
+  const allTimeBalance = state.expenses.reduce((s,e) => {
+    return s + (e.type === 'gelir' ? Number(e.amount) : -Number(e.amount));
+  }, 0);
+  document.getElementById('sumBalance').textContent = fmt(allTimeBalance);
+}
+
+function debtTagHtml(e){
+  if(!(e.type === 'gelir' && e.debt)) return '';
+  const due = e.debtDue ? e.debtDue.slice(8,10) + '.' + e.debtDue.slice(5,7) + '.' + e.debtDue.slice(0,4) : '';
+  const late = !e.debtPaid && e.debtDue && e.debtDue < todayISO();
+  const cls = e.debtPaid ? 'paid' : (late ? 'late' : '');
+  const label = e.debtPaid ? 'Borç · ödendi' : (due ? `Borç · ödeme: ${due}${late ? ' (gecikti)' : ''}` : 'Borç · ödeme tarihi yok');
+  const title = e.debtPaid ? 'Ödenmedi olarak işaretle' : 'Ödendi olarak işaretle';
+  return `<span class="debt-tag ${cls}" data-debt-id="${e.id}" title="${title}">${label}</span>`;
+}
+
+function renderLedger(list){
+  const ledger = document.getElementById('ledger');
+  if(list.length === 0){
+    ledger.innerHTML = '<div class="empty">Henüz kayıt yok. Yukarıdan ilk geliri veya gideri ekleyin.</div>';
+    return;
+  }
+  const sorted = [...list].sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const groups = {};
+  sorted.forEach(e => {
+    const key = (e.date||'').slice(0,7) || 'Tarihsiz';
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(e);
+  });
+
+  const monthNames = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const currentKey = todayISO().slice(0,7);
+  let html = '';
+  Object.keys(groups).forEach(key => {
+    let title = key;
+    if(key !== 'Tarihsiz'){
+      const [y,m] = key.split('-');
+      title = monthNames[parseInt(m,10)-1] + ' ' + y;
+    }
+    const monthTotal = groups[key].reduce((s,e) => s + (e.type==='gelir' ? Number(e.amount) : -Number(e.amount)), 0);
+    const isCurrent = key === currentKey;
+    html += `<details class="month-group" ${isCurrent ? 'open' : ''}>
+      <summary class="month-title">${title} <span class="month-total">${fmt(monthTotal)}</span></summary>`;
+    groups[key].forEach(e => {
+      html += `<div class="row" data-id="${e.id}">
+        <div class="date">${e.date ? e.date.slice(8,10)+'.'+e.date.slice(5,7) : '—'}</div>
+        <div class="cat">${e.category}${e.note ? `<span class="note-txt"> · ${e.note}</span>` : ''}${debtTagHtml(e)}</div>
+        <div class="amt ${e.type==='gelir'?'income':'expense'}">${fmtSigned(e.amount, e.type)}</div>
+        <button class="edit" data-id="${e.id}" title="Düzenle">✎</button>
+        <button class="del" data-id="${e.id}" title="Sil">✕</button>
+      </div>`;
+    });
+    html += `</details>`;
+  });
+  ledger.innerHTML = html;
+  ledger.querySelectorAll('.del').forEach(btn => {
+    btn.onclick = () => {
+      if(!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+      if(editingId === btn.dataset.id) cancelEdit();
+      state.expenses = state.expenses.filter(e => e.id !== btn.dataset.id);
+      saveState();
+      render();
+    };
+  });
+  ledger.querySelectorAll('.debt-tag').forEach(tag => {
+    tag.onclick = () => {
+      const rec = state.expenses.find(e => e.id === tag.dataset.debtId);
+      if(!rec) return;
+      rec.debtPaid = !rec.debtPaid;
+      saveState();
+      render();
+    };
+  });
+  ledger.querySelectorAll('.edit').forEach(btn => {
+    btn.onclick = () => startEdit(btn.dataset.id);
+  });
+  if(editingId){
+    const row = ledger.querySelector(`.row[data-id="${editingId}"]`);
+    if(row){
+      row.classList.add('editing');
+      const details = row.closest('details.month-group');
+      if(details) details.open = true;
+    }
+  }
+}
+
+function render(){
+  renderTypeToggle();
+  renderCategorySelect();
+  renderReminderCategorySelect();
+  renderReminders();
+  renderGold();
+  renderCatEditor();
+  renderCatFilter();
+  const list = filteredExpenses();
+  renderSummary(list);
+  renderLedger(list);
+}
+
+document.getElementById('entryForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  if(!amount || amount <= 0) return;
+  const type = document.getElementById('fType').value;
+  const category = document.getElementById('fCategory').value;
+  const date = document.getElementById('fDate').value || todayISO();
+  const note = document.getElementById('fNote').value.trim();
+  const debt = type === 'gelir' && document.getElementById('fDebt').checked;
+  const debtDue = debt ? (document.getElementById('fDebtDue').value || '') : '';
+
+  if(editingId){
+    const rec = state.expenses.find(e => e.id === editingId);
+    if(rec){
+      rec.amount = amount; rec.type = type; rec.category = category; rec.date = date; rec.note = note;
+      if(debt){
+        if(!rec.debt) rec.debtPaid = false;
+        rec.debt = true; rec.debtDue = debtDue;
+      } else {
+        delete rec.debt; delete rec.debtDue; delete rec.debtPaid;
+      }
+    }
+    saveState();
+    cancelEdit();
+    render();
+    return;
+  }
+
+  const newRec = {
+    id: 'e' + Date.now() + Math.random().toString(36).slice(2,6),
+    amount, type, category, date, note
+  };
+  if(debt){ newRec.debt = true; newRec.debtDue = debtDue; newRec.debtPaid = false; }
+  state.expenses.push(newRec);
+  saveState();
+  document.getElementById('fAmount').value = '';
+  document.getElementById('fNote').value = '';
+  document.getElementById('fDebt').checked = false;
+  document.getElementById('fDebtDue').value = '';
+  updateDebtUI();
+  render();
+});
+
+function startEdit(id){
+  const rec = state.expenses.find(e => e.id === id);
+  if(!rec) return;
+  editingId = id;
+  formType = rec.type;
+  document.getElementById('fType').value = rec.type;
+  document.getElementById('fAmount').value = rec.amount;
+  document.getElementById('fDate').value = rec.date || todayISO();
+  document.getElementById('fNote').value = rec.note || '';
+  document.getElementById('fDebt').checked = !!rec.debt;
+  document.getElementById('fDebtDue').value = rec.debtDue || '';
+  updateDebtUI();
+  document.getElementById('entrySubmitBtn').textContent = 'Güncelle';
+  document.getElementById('entryCancelBtn').style.display = 'inline-block';
+  render();
+  document.getElementById('fCategory').value = rec.category;
+  syncDebtFromCategory();
+  document.getElementById('entryForm').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function cancelEdit(){
+  editingId = null;
+  document.getElementById('entrySubmitBtn').textContent = 'Ekle';
+  document.getElementById('entryCancelBtn').style.display = 'none';
+  document.getElementById('entryForm').reset();
+  document.getElementById('fDate').value = todayISO();
+  formType = 'gider';
+  renderCategorySelect();
+  updateDebtUI();
+}
+
+function updateDebtUI(){
+  const isIncome = document.getElementById('fType').value === 'gelir';
+  const chk = document.getElementById('fDebt');
+  if(!isIncome) chk.checked = false;
+  document.getElementById('debtRow').style.display = isIncome ? 'flex' : 'none';
+  const showDue = isIncome && chk.checked;
+  document.getElementById('fDebtDueWrap').style.display = showDue ? '' : 'none';
+  document.getElementById('fDebtDue').required = showDue;
+  if(!showDue) document.getElementById('fDebtDue').value = '';
+}
+document.getElementById('fDebt').addEventListener('change', updateDebtUI);
+
+function syncDebtFromCategory(){
+  if(document.getElementById('fType').value === 'gelir' &&
+     document.getElementById('fCategory').value === DEBT_CAT){
+    document.getElementById('fDebt').checked = true;
+    updateDebtUI();
+  }
+}
+document.getElementById('fCategory').addEventListener('change', syncDebtFromCategory);
+
+document.getElementById('entryCancelBtn').addEventListener('click', () => {
+  cancelEdit();
+  render();
+});
+
+document.getElementById('fType').addEventListener('change', (ev) => {
+  formType = ev.target.value;
+  renderCategorySelect();
+  updateDebtUI();
+});
+
+document.getElementById('typeToggle').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('button');
+  if(!btn) return;
+  activeType = btn.dataset.type;
+  activeCat = 'all';
+  render();
+});
+
+// ---- Google Drive yedekleme / geri yükleme ----
+let gDriveTokenClient = null;
+let gDrivePendingAction = null;
+
+function setDriveMsg(text){
+  const el = document.getElementById('driveStatus');
+  if(el) el.textContent = text;
+}
+
+function getDriveTokenClient(){
+  if(gDriveTokenClient) return gDriveTokenClient;
+  if(typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) return null;
+  gDriveTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: GOOGLE_DRIVE_SCOPE,
+    callback: async (resp) => {
+      if(resp.error){
+        setDriveMsg('Google izni verilmedi: ' + resp.error);
+        return;
+      }
+      if(gDrivePendingAction === 'restore'){
+        await doDriveRestore(resp.access_token);
+      } else {
+        await doDriveBackup(resp.access_token);
+      }
+    }
+  });
+  return gDriveTokenClient;
+}
+
+async function driveFindFileId(accessToken, filename){
+  const q = encodeURIComponent(`name='${filename}' and trashed=false`);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if(!res.ok) throw new Error(await res.text());
+  const data = await res.json();
+  return (data.files && data.files.length) ? data.files[0].id : null;
+}
+
+async function driveUploadJson(accessToken, filename, jsonContent){
+  const existingId = await driveFindFileId(accessToken, filename);
+  const boundary = 'aile_butcesi_boundary';
+  const metadata = { name: filename, mimeType: 'application/json' };
+  const body =
+    `--${boundary}\r\n` +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify(metadata) + '\r\n' +
+    `--${boundary}\r\n` +
+    'Content-Type: application/json\r\n\r\n' +
+    jsonContent + '\r\n' +
+    `--${boundary}--`;
+
+  const url = existingId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
+    : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+  const res = await fetch(url, {
+    method: existingId ? 'PATCH' : 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': `multipart/related; boundary=${boundary}`
+    },
+    body
+  });
+  if(!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function driveDownloadJson(accessToken, filename){
+  const fileId = await driveFindFileId(accessToken, filename);
+  if(!fileId) return null;
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if(!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function doDriveBackup(accessToken){
+  setDriveMsg('Google Drive\'a yükleniyor…');
+  try{
+    const content = JSON.stringify(state, null, 2);
+    await driveUploadJson(accessToken, 'aile-butcesi-yedek.json', content);
+    const now = new Date();
+    setDriveMsg('✓ Drive\'a yedeklendi — son yedekleme: ' + now.toLocaleString('tr-TR'));
+  }catch(e){
+    console.error(e);
+    setDriveMsg('Yedekleme başarısız oldu, tekrar deneyin.');
+  }
+}
+
+async function doDriveRestore(accessToken){
+  setDriveMsg('Google Drive\'dan kontrol ediliyor…');
+  try{
+    const parsed = await driveDownloadJson(accessToken, 'aile-butcesi-yedek.json');
+    if(!parsed || !Array.isArray(parsed.expenses)){
+      setDriveMsg('Drive\'da geçerli bir yedek bulunamadı.');
+      return;
+    }
+    const ok = confirm('Mevcut tüm kayıtların yerine Google Drive\'daki yedek yüklenecek. Devam edilsin mi?');
+    if(!ok){
+      setDriveMsg('Geri yükleme iptal edildi.');
+      return;
+    }
+    state = parsed;
+    ensureDefaults();
+    saveState();
+    render();
+    const now = new Date();
+    setDriveMsg('✓ Drive\'dan geri yüklendi — ' + now.toLocaleString('tr-TR'));
+  }catch(e){
+    console.error(e);
+    setDriveMsg('Geri yükleme başarısız oldu, tekrar deneyin.');
+  }
+}
+
+document.getElementById('driveBackupBtn').addEventListener('click', () => {
+  if(!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'BURAYA_YAZIN'){
+    alert('Google Drive yedekleme için önce Claude ile birlikte Google Cloud Console kurulumunu tamamlamanız gerekiyor.');
+    return;
+  }
+  const client = getDriveTokenClient();
+  if(!client){
+    alert('Google bağlantı kütüphanesi henüz hazır değil. Sayfayı yenileyip tekrar deneyin.');
+    return;
+  }
+  gDrivePendingAction = 'backup';
+  setDriveMsg('Google izni bekleniyor…');
+  client.requestAccessToken();
+});
+
+document.getElementById('driveRestoreBtn').addEventListener('click', () => {
+  if(!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'BURAYA_YAZIN'){
+    alert('Google Drive geri yükleme için önce Claude ile birlikte Google Cloud Console kurulumunu tamamlamanız gerekiyor.');
+    return;
+  }
+  const client = getDriveTokenClient();
+  if(!client){
+    alert('Google bağlantı kütüphanesi henüz hazır değil. Sayfayı yenileyip tekrar deneyin.');
+    return;
+  }
+  gDrivePendingAction = 'restore';
+  setDriveMsg('Google izni bekleniyor…');
+  client.requestAccessToken();
+});
+
+
+document.getElementById('fDate').value = todayISO();
+document.getElementById('rDate').value = todayISO();
+document.getElementById('gDate').value = todayISO();
+document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('tr-TR', {day:'2-digit', month:'long', year:'numeric'});
+
+// ---- Giriş / Kayıt ----
+function updateAuthUI(){
+  const title = document.getElementById('authTitle');
+  const submitBtn = document.getElementById('authSubmitBtn');
+  const switchText = document.getElementById('authSwitchText');
+  const switchLink = document.getElementById('authSwitchLink');
+  if(authMode === 'login'){
+    title.textContent = 'Giriş yap';
+    submitBtn.textContent = 'Giriş yap';
+    switchText.textContent = 'Hesabınız yok mu?';
+    switchLink.textContent = 'Hesap oluşturun';
+  } else {
+    title.textContent = 'Hesap oluştur';
+    submitBtn.textContent = 'Hesap oluştur';
+    switchText.textContent = 'Zaten hesabınız var mı?';
+    switchLink.textContent = 'Giriş yapın';
+  }
+  setAuthError(null);
+}
+
+document.getElementById('authSwitchLink').addEventListener('click', (ev) => {
+  ev.preventDefault();
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  updateAuthUI();
+});
+
+document.getElementById('authSubmitBtn').addEventListener('click', () => {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if(!email || !password){
+    setAuthError('Lütfen e-posta ve şifrenizi girin.');
+    return;
+  }
+  if(!firebaseAuth){
+    setAuthError('Bağlantı henüz hazır değil, birkaç saniye sonra tekrar deneyin.');
+    return;
+  }
+  setAuthError(null);
+  const action = authMode === 'login' ? signInWithEmailAndPassword : createUserWithEmailAndPassword;
+  action(firebaseAuth, email, password).catch(err => {
+    setAuthError(translateAuthError(err.code));
+  });
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  if(firebaseAuth) signOut(firebaseAuth);
+});
+
+updateAuthUI();
+loadState();
+</script>
+</body>
+</html>
