@@ -797,6 +797,39 @@ const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 const DEBT_CAT = 'Alınan Borç';
 
+// Borç alınan gelir kaydı için ödeme hatırlatması (reminder.debtOf = gelir kaydı id)
+function debtReminderCategory(){
+  const l = (state.categories && state.categories.gider) || [];
+  return l.includes('Diğer') ? 'Diğer' : (l[0] || 'Diğer');
+}
+function syncDebtReminder(e, resetAmount){
+  if(!state.reminders) state.reminders = [];
+  const idx = state.reminders.findIndex(r => r.debtOf === e.id);
+  const want = e.type === 'gelir' && e.debt && !e.debtPaid && e.debtDue;
+  if(!want){
+    if(idx >= 0) state.reminders.splice(idx, 1);
+    return;
+  }
+  const note = 'Borç geri ödeme' + (e.note ? ' · ' + e.note : '');
+  if(idx >= 0){
+    const r = state.reminders[idx];
+    r.date = e.debtDue;
+    r.note = note;
+    if(resetAmount){ r.amount = Number(e.amount); r.originalAmount = null; }
+    return;
+  }
+  state.reminders.push({
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2,6),
+    amount: Number(e.amount),
+    category: debtReminderCategory(),
+    date: e.debtDue,
+    note,
+    recurrence: 'none',
+    recurCount: null,
+    debtOf: e.id
+  });
+}
+
 function ensureDefaults(){
   if(!state.expenses) state.expenses = [];
   if(!state.reminders) state.reminders = [];
@@ -815,6 +848,12 @@ function ensureDefaults(){
     if(!state.categories.gelir.includes(DEBT_CAT)) state.categories.gelir.push(DEBT_CAT);
     state.debtCatSeeded = true;
   }
+  (state.expenses || []).forEach(e => {
+    if(e.type === 'gelir' && e.debt && !e.debtPaid && e.debtDue && !e.debtReminder){
+      syncDebtReminder(e, false);
+      e.debtReminder = true;
+    }
+  });
   state.expenses.forEach(e => { if(!e.type) e.type = 'gider'; });
   sortCategories();
 }
@@ -1109,6 +1148,10 @@ function completeReminder(id){
   // tamamen ödendi: hatırlatmayı kaldır, tekrar varsa yenisini oluştur
   const fullAmount = rec.originalAmount != null ? rec.originalAmount : remainingBefore;
   state.reminders = state.reminders.filter(r => r.id !== id);
+  if(rec.debtOf){
+    const inc = state.expenses.find(e => e.id === rec.debtOf);
+    if(inc) inc.debtPaid = true;
+  }
   if(rec.recurrence && rec.recurrence !== 'none'){
     const hasLimit = rec.recurCount != null;
     const remainingCount = hasLimit ? rec.recurCount - 1 : null;
@@ -1555,6 +1598,7 @@ function renderLedger(list){
       if(!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
       if(editingId === btn.dataset.id) cancelEdit();
       state.expenses = state.expenses.filter(e => e.id !== btn.dataset.id);
+      state.reminders = (state.reminders || []).filter(r => r.debtOf !== btn.dataset.id);
       saveState();
       render();
     };
@@ -1564,6 +1608,7 @@ function renderLedger(list){
       const rec = state.expenses.find(e => e.id === tag.dataset.debtId);
       if(!rec) return;
       rec.debtPaid = !rec.debtPaid;
+      syncDebtReminder(rec, false);
       saveState();
       render();
     };
@@ -1611,10 +1656,11 @@ document.getElementById('entryForm').addEventListener('submit', (ev) => {
       rec.amount = amount; rec.type = type; rec.category = category; rec.date = date; rec.note = note;
       if(debt){
         if(!rec.debt) rec.debtPaid = false;
-        rec.debt = true; rec.debtDue = debtDue;
+        rec.debt = true; rec.debtDue = debtDue; rec.debtReminder = true;
       } else {
-        delete rec.debt; delete rec.debtDue; delete rec.debtPaid;
+        delete rec.debt; delete rec.debtDue; delete rec.debtPaid; delete rec.debtReminder;
       }
+      syncDebtReminder(rec, true);
     }
     saveState();
     cancelEdit();
@@ -1626,8 +1672,9 @@ document.getElementById('entryForm').addEventListener('submit', (ev) => {
     id: 'e' + Date.now() + Math.random().toString(36).slice(2,6),
     amount, type, category, date, note
   };
-  if(debt){ newRec.debt = true; newRec.debtDue = debtDue; newRec.debtPaid = false; }
+  if(debt){ newRec.debt = true; newRec.debtDue = debtDue; newRec.debtPaid = false; newRec.debtReminder = true; }
   state.expenses.push(newRec);
+  if(debt) syncDebtReminder(newRec, false);
   saveState();
   document.getElementById('fAmount').value = '';
   document.getElementById('fNote').value = '';
