@@ -245,7 +245,14 @@
     font-size:12.5px;
   }
   @media (max-width: 640px){
-    .reminder-item{ grid-template-columns: 52px 1fr auto auto auto auto; font-size:11.5px; gap:5px; }
+    .reminder-item{ grid-template-columns: 40px minmax(0,1fr) 32px 32px 32px; font-size:12px; gap:4px 5px; }
+    .reminder-item .rdate{ grid-column:1; grid-row:1 / span 2; align-self:start; }
+    .reminder-item > div:nth-child(2){ grid-column:2 / -1; grid-row:1; overflow-wrap:anywhere; }
+    .reminder-item .ramt{ grid-column:2; grid-row:2; text-align:left; }
+    .reminder-item .rinst, .reminder-item .rval{ white-space:normal; }
+    .reminder-item .rdone{ grid-column:3; grid-row:2; }
+    .reminder-item .redit{ grid-column:4; grid-row:2; }
+    .reminder-item .rdel{ grid-column:5; grid-row:2; }
   }
   .reminder-item .rdate{ font-family:'IBM Plex Mono', monospace; font-size:11px; opacity:0.65; }
   .reminder-item.overdue .rdate{ color: var(--rose); font-weight:600; }
@@ -526,6 +533,22 @@
     .export-btns button{ flex:1; min-width: 100px; }
     .cat-editor .cat-pill input{ width: 56px; }
   }
+  /* Sekmeler */
+  #appContent[data-tab="butce"] [data-page]:not([data-page="butce"]),
+  #appContent[data-tab="altin"] [data-page]:not([data-page="altin"]),
+  #appContent[data-tab="kayit"] [data-page]:not([data-page="kayit"]){ display:none !important; }
+  #appContent{ padding-bottom: 60px; }
+  .tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:10; display:flex;
+    background: var(--cover-2); border-top:1px solid rgba(242,237,225,0.18);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar button{
+    flex:1; max-width:293px; margin:0 auto; background:none; border:none; border-top:3px solid transparent;
+    color: var(--paper); opacity:0.65; padding:14px 4px; font-family:'Inter'; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .tabbar button.active{ opacity:1; color: var(--gold); border-top-color: var(--gold); }
+  .footer-actions.top-actions[data-page]{ margin-top:18px; border-bottom:none; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -565,7 +588,13 @@
 
   <div style="text-align:center;font-size:12px;margin:10px 0;"><a href="gizlilik.html" style="color:inherit;">Gizlilik politikası</a></div>
 
-  <div id="appContent" style="display:none;">
+  <div id="appContent" data-tab="butce" style="display:none;">
+
+  <nav class="tabbar" id="tabbar">
+    <button type="button" data-go="butce" class="active">Bütçe</button>
+    <button type="button" data-go="altin">Altın</button>
+    <button type="button" data-go="kayit">Kayıtlar</button>
+  </nav>
 
   <div id="configWarning" style="display:none;background:#b85c50;color:#fff;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:13px;line-height:1.5;">
     ⚠️ Firebase ayarları henüz girilmemiş. Dosyanın en altındaki <code>firebaseConfig</code> bölümüne kendi Firebase bilgilerinizi yapıştırmanız gerekiyor.
@@ -573,22 +602,14 @@
 
   <div id="syncStatus" style="color:#f2ede1cc;font-size:11.5px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;"></div>
 
-  <div class="footer-actions top-actions">
-    <div class="note" id="driveStatus">Veriler hesabınıza özel olarak bulutta saklanır. Ekstra güvence için "Google Drive'a yedekle" butonuyla kendi Drive hesabınıza da kopya alabilirsiniz.</div>
-    <div class="export-btns">
-      <button id="driveBackupBtn">Google Drive'a yedekle</button>
-      <button id="driveRestoreBtn">Google Drive'dan geri yükle</button>
-    </div>
-  </div>
-
-  <div class="type-toggle" id="typeToggle">
+  <div class="type-toggle" id="typeToggle" data-page="kayit">
     <button data-type="all" class="active">Tümü</button>
     <button data-type="gelir">Gelir</button>
     <button data-type="gider">Gider</button>
   </div>
 
   <div class="panel">
-    <div class="summary-strip">
+    <div class="summary-strip" data-page="butce">
       <div class="sum-box income">
         <div class="lbl">Bu ay gelir</div>
         <div class="val" id="sumIncome">₺0</div>
@@ -603,7 +624,7 @@
       </div>
     </div>
 
-    <form class="entry" id="entryForm">
+    <form class="entry" id="entryForm" data-page="butce">
       <div class="entry-grid">
         <div>
           <label>Tür</label>
@@ -642,7 +663,7 @@
       </div>
     </form>
 
-    <details class="manage-cats" id="reminderSection" open>
+    <details class="manage-cats" id="reminderSection" data-page="butce" open>
       <summary>Ödeme hatırlatmaları <span id="reminderCount"></span></summary>
       <div class="reminder-box">
         <form id="reminderForm" class="reminder-form">
@@ -685,7 +706,7 @@
       </div>
     </details>
 
-    <details class="manage-cats" id="goldSection" open>
+    <details class="manage-cats" data-page="altin" id="goldSection" open>
       <summary>Altın borç / alacak <span id="goldCount"></span></summary>
       <div class="reminder-box">
         <form id="goldForm" class="reminder-form gold-form">
@@ -738,16 +759,23 @@
       </div>
     </details>
 
-    <details class="manage-cats">
+    <details class="manage-cats" data-page="butce">
       <summary>Kategorileri düzenle</summary>
       <div class="cat-editor" id="catEditor"></div>
     </details>
 
-    <div class="cat-filter" id="catFilter"></div>
+    <div class="cat-filter" id="catFilter" data-page="kayit"></div>
 
-    <div class="ledger" id="ledger"></div>
+    <div class="ledger" id="ledger" data-page="kayit"></div>
   </div>
-  <div style="text-align:center;margin:16px 0;"><button type="button" id="deleteAccountBtn" style="background:none;border:none;text-decoration:underline;color:#b85c50;cursor:pointer;font-size:12px;">Hesabımı ve verilerimi sil</button></div>
+  <div class="footer-actions top-actions" data-page="kayit">
+    <div class="note" id="driveStatus">Veriler hesabınıza özel olarak bulutta saklanır. Ekstra güvence için "Google Drive'a yedekle" butonuyla kendi Drive hesabınıza da kopya alabilirsiniz.</div>
+    <div class="export-btns">
+      <button id="driveBackupBtn">Google Drive'a yedekle</button>
+      <button id="driveRestoreBtn">Google Drive'dan geri yükle</button>
+    </div>
+  </div>
+  <div data-page="kayit" style="text-align:center;margin:16px 0;"><button type="button" id="deleteAccountBtn" style="background:none;border:none;text-decoration:underline;color:#b85c50;cursor:pointer;font-size:12px;">Hesabımı ve verilerimi sil</button></div>
 
   </div>
 </div>
@@ -1565,7 +1593,7 @@ function debtTagHtml(e){
 function renderLedger(list){
   const ledger = document.getElementById('ledger');
   if(list.length === 0){
-    ledger.innerHTML = '<div class="empty">Henüz kayıt yok. Yukarıdan ilk geliri veya gideri ekleyin.</div>';
+    ledger.innerHTML = '<div class="empty">Henüz kayıt yok. Bütçe sekmesinden ilk geliri veya gideri ekleyin.</div>';
     return;
   }
   const sorted = [...list].sort((a,b) => (b.date||'').localeCompare(a.date||''));
@@ -1643,7 +1671,7 @@ function render(){
   renderCatEditor();
   renderCatFilter();
   const list = filteredExpenses();
-  renderSummary(list);
+  renderSummary(state.expenses);
   renderLedger(list);
 }
 
@@ -1692,6 +1720,16 @@ document.getElementById('entryForm').addEventListener('submit', (ev) => {
   render();
 });
 
+function showTab(name){
+  document.getElementById('appContent').dataset.tab = name;
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('active', b.dataset.go === name));
+  window.scrollTo(0, 0);
+}
+document.getElementById('tabbar').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('button');
+  if(btn) showTab(btn.dataset.go);
+});
+
 function startEdit(id){
   const rec = state.expenses.find(e => e.id === id);
   if(!rec) return;
@@ -1709,6 +1747,7 @@ function startEdit(id){
   render();
   document.getElementById('fCategory').value = rec.category;
   syncDebtFromCategory();
+  showTab('butce');
   document.getElementById('entryForm').scrollIntoView({behavior:'smooth', block:'center'});
 }
 
