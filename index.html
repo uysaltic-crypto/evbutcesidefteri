@@ -249,7 +249,7 @@
     .reminder-item .rdate{ grid-column:1; grid-row:1 / span 2; align-self:start; }
     .reminder-item > div:nth-child(2){ grid-column:2 / -1; grid-row:1; overflow-wrap:anywhere; }
     .reminder-item .ramt{ grid-column:2; grid-row:2; text-align:left; }
-    .reminder-item .rinst, .reminder-item .rval{ white-space:normal; }
+    .reminder-item .rval{ white-space:normal; }
     .reminder-item .rdone{ grid-column:3; grid-row:2; }
     .reminder-item .redit{ grid-column:4; grid-row:2; }
     .reminder-item .rdel{ grid-column:5; grid-row:2; }
@@ -318,7 +318,7 @@
     background:#fff; font-family:'Inter'; font-size:12.5px;
   }
   .gold-prices .gp-hint{ opacity:0.5; font-size:10.5px; padding-bottom:8px; }
-  .reminder-item .rinst{ font-size:10px; opacity:0.6; font-weight:400; white-space:nowrap; }
+  .reminder-item .rinst{ grid-column:2 / -1; min-width:0; font-family:'IBM Plex Mono', monospace; font-size:10px; opacity:0.6; font-weight:400; overflow-wrap:anywhere; }
   .reminder-item .rinst b{ font-weight:600; opacity:1; color: var(--gold-dim); }
   .reminder-item .rval{ font-size:10px; opacity:0.55; font-weight:400; white-space:nowrap; }
   .reminder-total .rt-line{ display:block; }
@@ -1114,9 +1114,8 @@ function renderReminders(){
       const instHtml = nInst > 1
         ? `<div class="rinst">${nInst} taksit × ${fmt(reminderFullAmount(r))} = <b>${fmt(reminderRemainingTotal(r))}</b></div>`
         : '';
-      const amtHtml = (isPartial
-        ? `${fmt(r.amount)}<div class="rorig">Toplam: ${fmt(r.originalAmount)}</div>`
-        : fmt(r.amount)) + instHtml;
+      const amtHtml = fmt(r.amount);
+      const origHtml = isPartial ? `<div class="rinst">Toplam: ${fmt(r.originalAmount)}</div>` : '';
       html += `<div class="reminder-item ${overdue ? 'overdue' : ''}" data-id="${r.id}">
         <div class="rdate">${r.date ? r.date.slice(8,10)+'.'+r.date.slice(5,7) : '—'}</div>
         <div>${r.category}${r.note ? `<span class="rnote"> · ${r.note}</span>` : ''}${recLabel ? `<span class="rrecur">${recLabel}</span>` : ''}${isPartial ? `<span class="rrecur">Kısmi ödendi</span>` : ''}</div>
@@ -1124,6 +1123,7 @@ function renderReminders(){
         <button class="rdone" data-id="${r.id}" title="Ödeme yap">✓</button>
         <button class="redit" data-id="${r.id}" title="Düzenle">✎</button>
         <button class="rdel" data-id="${r.id}" title="Sil">✕</button>
+        ${origHtml}${instHtml}
       </div>`;
     });
   });
